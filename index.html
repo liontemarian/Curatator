@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Curățător</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--txt:#e6e8ec;--mut:#8b93a3;--acc:#5b9cff;--ok:#3fbf7f;--warn:#e0a83a;--bad:#e5534b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;align-items:center;gap:24px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0;font-weight:600}
+nav{display:flex;gap:4px}nav button{background:none;border:0;color:var(--mut);padding:8px 14px;border-radius:7px;cursor:pointer;font:inherit}
+nav button.on{background:var(--panel2);color:var(--txt)}
+#st{margin-left:auto;color:var(--mut);font-size:13px}
+main{padding:22px;max-width:1300px;margin:0 auto}
+section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px;font-weight:600}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--panel2);border-radius:8px;padding:12px}.kpi b{display:block;font-size:20px}.kpi span{color:var(--mut);font-size:12px}
+button.b{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:7px 13px;cursor:pointer;font:inherit}
+button.b:hover{border-color:var(--acc)}button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.d{background:var(--bad);border-color:var(--bad);color:#fff}button:disabled{opacity:.45;cursor:default}
+input,select,textarea{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:inherit}
+textarea{width:100%;min-height:70px;font-family:Consolas,monospace;font-size:12.5px}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:12px}td.n{white-space:nowrap;text-align:right}
+.path{color:var(--mut);font-size:12px;word-break:break-all}.mut{color:var(--mut)}
+.bar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--panel2);color:var(--mut)}
+.tag.safe{color:var(--ok)}.tag.review{color:var(--warn)}
+details{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:var(--panel)}
+summary{padding:10px 14px;cursor:pointer;display:flex;gap:10px;align-items:center}details>div{padding:0 14px 12px}
+.sticky{position:sticky;bottom:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.trees{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tree{background:var(--panel2);border-radius:8px;padding:10px 12px;max-height:440px;overflow:auto;font-family:Consolas,monospace;font-size:12.5px}
+.tree ul{list-style:none;margin:0;padding-left:16px}.tree>ul{padding-left:0}.tree .f{color:var(--mut)}.tree .dir{color:var(--acc)}
+.chat{height:340px;overflow:auto;background:var(--panel2);border-radius:8px;padding:12px;margin-bottom:10px}
+.msg{margin-bottom:10px;white-space:pre-wrap}.msg.u{color:var(--acc)}.msg.a{color:var(--txt)}
+.lnk{color:var(--acc);cursor:pointer;font-size:12px;margin-right:8px}
+#toast{position:fixed;right:20px;bottom:20px;background:var(--panel2);border:1px solid var(--line);padding:10px 14px;border-radius:8px;display:none;max-width:420px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧹 Curățător</h1>
+  <nav id="nav">
+    <button data-t="ov" class="on">Prezentare</button>
+    <button data-t="sg">Sugestii de ștergere</button>
+    <button data-t="se">Caută (AI)</button>
+    <button data-t="or">Organizează</button>
+    <button data-t="sy">Sistem</button>
+    <button data-t="hi">Istoric</button>
+  </nav>
+  <div id="st">…</div>
+</header>
+<main>
+<!-- PREZENTARE -->
+<section id="ov" class="on">
+  <div class="card">
+    <h2>Scanare</h2>
+    <p class="mut" style="margin-top:0">Foldere de scanat (unul pe linie). Windows, Program Files și AppData sunt ignorate automat (în afară de Temp).</p>
+    <textarea id="roots"></textarea>
+    <div class="row" style="margin-top:10px"><button class="b p" id="scanBtn">Scanează</button><span id="scanInfo" class="mut"></span></div>
+  </div>
+  <div class="card"><h2>Rezumat</h2><div class="grid" id="kpis"></div></div>
+  <div class="row" style="align-items:flex-start;gap:16px">
+    <div class="card" style="flex:1;min-width:320px"><h2>Pe categorii</h2><table id="cats"></table></div>
+    <div class="card" style="flex:1;min-width:320px"><h2>Foldere cele mai mari</h2><table id="folders"></table></div>
+  </div>
+  <div class="card"><h2>Cele mai mari fișiere</h2><table id="biggest"></table></div>
+</section>
+
+<!-- SUGESTII -->
+<section id="sg">
+  <div class="card">
+    <div class="row">
+      <button class="b p" id="sgBtn">Analizează</button>
+      <label class="mut">Duplicate de la <input id="dupMb" type="number" value="1" style="width:70px"> MB</label>
+      <label class="mut">„Mari” peste <input id="bigMb" type="number" value="500" style="width:80px"> MB</label>
+      <label class="mut">și neatinse de <input id="oldDays" type="number" value="365" style="width:80px"> zile</label>
+    </div>
+    <p class="mut" style="margin-bottom:0">Elementele <span class="tag safe">sigur</span> sunt bifate automat; cele <span class="tag review">verifică</span> trebuie bifate manual. Ștergerea trimite în Recycle Bin.</p>
+  </div>
+  <div id="sgList"></div>
+  <div class="sticky" id="sgBar" style="display:none">
+    <span id="sgSel"></span>
+    <button class="b" id="sgMove">Mută selectate…</button>
+    <button class="b d" id="sgDel">Trimite în Recycle Bin</button>
+  </div>
+</section>
+
+<!-- CAUTA -->
+<section id="se">
+  <div class="card">
+    <h2>Asistent (Ollama local)</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label class="mut">Model: <select id="model"></select></label>
+      <span class="mut" id="noOllama" style="display:none">Ollama nu răspunde. Pornește-l (<code>ollama serve</code>) și trage un model, ex. <code>ollama pull qwen2.5:7b</code>.</span>
+    </div>
+    <div class="chat" id="chat"><div class="msg mut">Exemple: „unde e factura de la Digi din vara asta?”, „pozele de la MEDICA”, „cel mai mare video din Downloads”, „codul pentru ESP32 cu RS485”.</div></div>
+    <div class="row"><input id="q" style="flex:1" placeholder="Ce cauți?"><button class="b p" id="ask">Întreabă</button><button class="b" id="plain" title="Căutare simplă după nume, fără AI">Caută fără AI</button></div>
+  </div>
+  <div class="card" id="resCard" style="display:none"><h2 id="resTitle">Rezultate</h2><table id="res"></table></div>
+</section>
+
+<!-- ORGANIZEAZA -->
+<section id="or">
+  <div class="card">
+    <h2>Organizează un folder</h2>
+    <div class="row">
+      <input id="orFolder" style="flex:1" placeholder="ex. C:\Users\Nume\Downloads">
+      <select id="orMode"><option value="category">pe tipuri (Documente, Imagini…)</option><option value="year">pe ani</option><option value="year-month">pe an / lună</option></select>
+      <button class="b p" id="orPlan">Previzualizează</button>
+    </div>
+    <p class="mut" style="margin-bottom:0">Previzualizarea nu mută nimic. Verifici, debifezi ce nu vrei, apoi apeși „Aplică”. Totul se poate anula din Istoric.</p>
+  </div>
+  <div id="orOut"></div>
+</section>
+
+<!-- SISTEM -->
+<section id="sy">
+  <div class="card">
+    <h2>Curățare sistem</h2>
+    <p class="mut" style="margin-top:0">În <b>Windows</b>, <b>Program Files</b>, <b>ProgramData</b> și <b>AppData</b> se golesc doar locații cunoscute ca sigure (cache-uri, temp, rapoarte de erori). Restul fișierelor de acolo aparțin programelor — scoate-le prin dezinstalare, mai jos. Atenție: aici ștergerea e <b>definitivă</b> (nu în Recycle Bin), dar sunt doar fișiere care se regenerează.</p>
+    <div class="row"><button class="b p" id="syScan">Calculează</button><span id="syAdmin" class="mut"></span></div>
+  </div>
+  <div class="card" id="syCard" style="display:none">
+    <table id="syT"></table>
+    <div class="row" style="margin-top:12px"><span id="sySel"></span><button class="b d" id="syClean">Curăță selectate</button>
+      <button class="b" id="syRb">Golește Recycle Bin</button><button class="b" id="syDc" title="Pentru Windows.old și update-uri vechi">Deschide Disk Cleanup din Windows</button></div>
+  </div>
+  <div class="card"><h2>Programe instalate</h2><p class="mut" style="margin-top:0">Ordonate după mărime. „Dezinstalează” pornește programul oficial de dezinstalare.</p><button class="b" id="prBtn">Încarcă lista</button><input id="prQ" placeholder="filtrează…" style="margin-left:8px"><table id="prT" style="margin-top:10px"></table></div>
+  <div class="card"><h2>Ce ocupă loc în AppData / ProgramData</h2><p class="mut" style="margin-top:0">Doar pentru informare. Foldere mari de la programe pe care nu le mai ai = resturi; verifică și șterge manual dacă ești sigur.</p><button class="b" id="hvBtn">Analizează</button><table id="hvT" style="margin-top:10px"></table></div>
+</section>
+
+<!-- ISTORIC -->
+<section id="hi">
+  <div class="card"><h2>Istoric acțiuni</h2><p class="mut" style="margin-top:0">Mutările se pot anula. Fișierele șterse se recuperează din Recycle Bin.</p><table id="hist"></table></div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const TOKEN="__TOKEN__";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hs=n=>{n=+n||0;for(const u of["B","KB","MB","GB","TB"]){if(n<1024||u=="TB")return(u=="B"?n:n.toFixed(1))+" "+u;n/=1024}};
+const dt=t=>t?new Date(t*1000).toLocaleDateString("ro-RO"):"";
+async function api(p,b={}){const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json","X-Token":TOKEN},body:JSON.stringify(b)});const j=await r.json();if(j&&j.error&&!j.files)toast(j.error,1);return j}
+function toast(m,bad){const t=$("#toast");t.textContent=m;t.style.borderColor=bad?"var(--bad)":"var(--line)";t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",5000)}
+const fileActions=i=>`<span class="lnk" data-a="open" data-i="${i}">deschide</span><span class="lnk" data-a="reveal" data-i="${i}">arată în folder</span>`;
+
+/* tabs */
+$("#nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==t));if(t=="hi")loadHist()};
+
+/* status */
+let wasRunning=false,rootsSet=false;
+async function poll(){const s=await api("/api/status");const sc=s.scan;
+  if(!rootsSet){$("#roots").value=s.roots.join("\n");rootsSet=true;
+    const sel=$("#model");sel.innerHTML=s.models.map(m=>`<option>${esc(m)}</option>`).join("");$("#noOllama").style.display=s.models.length?"none":"inline"}
+  $("#st").textContent=sc.running?`Scanez… ${sc.files.toLocaleString("ro")} fișiere`:`${s.indexed.toLocaleString("ro")} fișiere în index`+(s.last_scan?` · ultima scanare ${new Date(s.last_scan*1000).toLocaleString("ro-RO")}`:"");
+  $("#scanInfo").textContent=sc.running?sc.current:(sc.error||"");$("#scanBtn").disabled=sc.running;
+  if(wasRunning&&!sc.running){toast("Scanare terminată");loadStats()}wasRunning=sc.running;
+  setTimeout(poll,sc.running?1000:5000)}
+$("#scanBtn").onclick=async()=>{await api("/api/scan",{roots:$("#roots").value.split("\n").map(s=>s.trim()).filter(Boolean)});wasRunning=true;poll()};
+
+/* stats */
+let cur=[];
+async function loadStats(){const s=await api("/api/stats");
+  $("#kpis").innerHTML=[["Fișiere",s.count.toLocaleString("ro")],["Spațiu total",hs(s.size)],["Categorii",s.categories.length]].map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join("");
+  const mx=Math.max(1,...s.categories.map(c=>c.s));
+  $("#cats").innerHTML=s.categories.map(c=>`<tr><td style="width:150px">${esc(c.category)}</td><td><div class="bar"><i style="width:${100*c.s/mx}%"></i></div></td><td class="n">${hs(c.s)}</td><td class="n mut">${c.n}</td></tr>`).join("");
+  $("#folders").innerHTML=s.folders.map(f=>`<tr><td class="path">${esc(f.folder)}</td><td class="n">${hs(f.s)}</td></tr>`).join("");
+  cur=s.biggest;$("#biggest").innerHTML=`<tr><th>Fișier</th><th>Tip</th><th>Modificat</th><th class="n">Mărime</th></tr>`+s.biggest.map((f,i)=>`<tr><td>${esc(f.name)}<div class="path">${esc(f.path)}</div>${fileActions(i)}</td><td>${esc(f.category)}</td><td>${dt(f.mtime)}</td><td class="n">${hs(f.size)}</td></tr>`).join("")}
+$("#biggest").onclick=e=>actOn(e,cur);
+function actOn(e,list){const a=e.target.dataset.a;if(!a)return;const f=list[+e.target.dataset.i];
+  if(a=="open"||a=="reveal")api("/api/open",{path:f.path,reveal:a=="reveal"});
+  if(a=="del")delPaths([f.path],()=>{e.target.closest("tr").remove()});
+  if(a=="mv")movePaths([f.path],r=>{if(r.ok.length){f.path=r.ok[0].dst;e.target.closest("tr").querySelector(".path").textContent=f.path}})}
+
+/* sugestii */
+let SG=[];
+$("#sgBtn").onclick=async()=>{$("#sgList").innerHTML='<div class="card mut">Analizez (la duplicate calculez amprente, poate dura)…</div>';
+  SG=await api("/api/suggestions",{min_dup_mb:+$("#dupMb").value,big_mb:+$("#bigMb").value,old_days:+$("#oldDays").value});
+  if(!SG.length){$("#sgList").innerHTML='<div class="card">Nimic de sugerat. 👍</div>';$("#sgBar").style.display="none";return}
+  $("#sgList").innerHTML=SG.map((g,gi)=>`<details ${gi<2?"open":""}><summary><input type="checkbox" class="ga" data-g="${gi}"><b>${esc(g.group)}</b><span class="mut">${g.items.length} elemente · ${hs(g.total)}</span></summary><div><table>${g.items.map((it,ii)=>`<tr><td style="width:24px"><input type="checkbox" class="it" data-g="${gi}" data-i="${ii}" ${it.risk=="safe"?"checked":""}></td><td>${esc(it.path.split(/[\\/]/).pop())} <span class="tag ${it.risk}">${it.risk=="safe"?"sigur":"verifică"}</span><div class="path">${esc(it.path)}</div><div class="mut" style="font-size:12px">${esc(it.reason)}</div><span class="lnk" data-op="${gi}:${ii}">arată în folder</span></td><td>${dt(it.mtime)}</td><td class="n">${hs(it.size)}</td></tr>`).join("")}</table></div></details>`).join("");
+  $("#sgBar").style.display="flex";updSel()};
+$("#sgList").onclick=e=>{if(e.target.dataset.op){const[g,i]=e.target.dataset.op.split(":");api("/api/open",{path:SG[g].items[i].path,reveal:true})}};
+$("#sgList").onchange=e=>{if(e.target.classList.contains("ga"))document.querySelectorAll(`.it[data-g="${e.target.dataset.g}"]`).forEach(c=>c.checked=e.target.checked);updSel()};
+function selected(){const m=new Map();document.querySelectorAll(".it:checked").forEach(c=>{const it=SG[c.dataset.g].items[c.dataset.i];m.set(it.path,it)});return[...m.values()]}
+function updSel(){const s=selected();$("#sgSel").innerHTML=`<b>${s.length}</b> selectate · <b>${hs(s.reduce((a,b)=>a+b.size,0))}</b> eliberați`;$("#sgDel").disabled=$("#sgMove").disabled=!s.length}
+$("#sgDel").onclick=()=>{const s=selected();delPaths(s.map(x=>x.path),()=>$("#sgBtn").click())};
+$("#sgMove").onclick=()=>{const s=selected();movePaths(s.map(x=>x.path),()=>$("#sgBtn").click())};
+async function delPaths(paths,done){if(!confirm(`Trimit ${paths.length} element(e) în Recycle Bin?\n\n${paths.slice(0,8).join("\n")}${paths.length>8?"\n…":""}`))return;
+  const r=await api("/api/delete",{paths});toast(`Șterse: ${r.ok.length} · eliberat ${hs(r.freed)}`+(r.errors.length?` · ${r.errors.length} erori: ${r.errors[0].error}`:""),r.errors.length);done&&done(r)}
+async function movePaths(paths,done){const dest=prompt(`Mut ${paths.length} element(e) în folderul:`,"");if(!dest)return;
+  const r=await api("/api/move",{paths,dest});toast(`Mutate: ${r.ok.length}`+(r.errors.length?` · erori: ${r.errors[0].error}`:""),r.errors.length);done&&done(r)}
+
+/* cautare */
+let hist=[],RES=[];
+function addMsg(cls,t){const d=document.createElement("div");d.className="msg "+cls;d.textContent=t;$("#chat").appendChild(d);$("#chat").scrollTop=1e9;return d}
+function showRes(r,title){RES=r.files||[];$("#resCard").style.display="block";$("#resTitle").textContent=`${title} — ${r.total} găsite`+(r.total>RES.length?` (primele ${RES.length})`:"");
+  $("#res").innerHTML=`<tr><th>#</th><th>Fișier</th><th>Modificat</th><th class="n">Mărime</th></tr>`+RES.map((f,i)=>`<tr><td class="mut">${i+1}</td><td>${esc(f.name)}<div class="path">${esc(f.path)}</div>${fileActions(i)}<span class="lnk" data-a="mv" data-i="${i}">mută</span><span class="lnk" data-a="del" data-i="${i}" style="color:var(--bad)">șterge</span></td><td>${dt(f.mtime)}</td><td class="n">${hs(f.size)}</td></tr>`).join("")}
+$("#res").onclick=e=>actOn(e,RES);
+$("#ask").onclick=async()=>{const q=$("#q").value.trim();if(!q)return;const model=$("#model").value;if(!model){toast("Niciun model Ollama disponibil",1);return}
+  addMsg("u",q);$("#q").value="";const w=addMsg("a mut","Caut…");$("#ask").disabled=true;
+  const r=await api("/api/chat",{message:q,model,history:hist});$("#ask").disabled=false;
+  if(r.error){w.textContent=r.error;return}w.className="msg a";w.textContent=r.answer;
+  hist.push({role:"user",content:q},{role:"assistant",content:r.answer});showRes(r,"Rezultate AI")};
+$("#q").onkeydown=e=>{if(e.key=="Enter")$("#ask").click()};
+$("#plain").onclick=async()=>{const q=$("#q").value.trim();if(!q)return;showRes(await api("/api/search",{keywords:q.split(/\s+/),limit:100}),`„${q}”`)};
+
+/* organizare */
+let PLAN=null;
+function treeHtml(t){const dirs=Object.keys(t).filter(k=>k!="__files__").sort(),files=t.__files__||[];
+  return"<ul>"+dirs.map(d=>`<li><span class="dir">📁 ${esc(d)}</span>${treeHtml(t[d])}</li>`).join("")+files.slice(0,40).map(f=>`<li class="f">${esc(f)}</li>`).join("")+(files.length>40?`<li class="f">… și încă ${files.length-40}</li>`:"")+"</ul>"}
+$("#orPlan").onclick=async()=>{const folder=$("#orFolder").value.trim();if(!folder)return;
+  PLAN=await api("/api/organize/plan",{folder,mode:$("#orMode").value});if(PLAN.error)return;
+  if(!PLAN.moves.length){$("#orOut").innerHTML='<div class="card">Nu am găsit fișiere direct în acest folder (scanează-l întâi).</div>';return}
+  const sum=Object.entries(PLAN.summary).sort((a,b)=>b[1].n-a[1].n);
+  $("#orOut").innerHTML=`<div class="card"><h2>Cum va arăta</h2><div class="grid" style="margin-bottom:14px">${sum.map(([k,v])=>`<div class="kpi"><span>📁 ${esc(k)}</span><b>${v.n}</b><span>${hs(v.size)}</span></div>`).join("")}</div>
+   <div class="trees"><div><div class="mut" style="margin-bottom:6px">ÎNAINTE</div><div class="tree">${treeHtml(PLAN.before)}</div></div><div><div class="mut" style="margin-bottom:6px">DUPĂ</div><div class="tree">${treeHtml(PLAN.after)}</div></div></div></div>
+   <div class="card"><h2>Mutări propuse</h2><table><tr><th><input type="checkbox" id="orAll" checked></th><th>Fișier</th><th>→ Folder nou</th><th class="n">Mărime</th></tr>${PLAN.moves.map((m,i)=>`<tr><td><input type="checkbox" class="om" data-i="${i}" checked></td><td>${esc(m.name)}</td><td>📁 ${esc(m.to)}</td><td class="n">${hs(m.size)}</td></tr>`).join("")}</table></div>
+   <div class="sticky"><span id="orSel"></span><button class="b p" id="orApply">Aplică</button><button class="b" id="orCancel">Renunță</button></div>`;
+  updOr()};
+function updOr(){const n=document.querySelectorAll(".om:checked").length;$("#orSel").innerHTML=`<b>${n}</b> din ${PLAN.moves.length} mutări selectate`;$("#orApply").disabled=!n}
+$("#orOut").onchange=e=>{if(e.target.id=="orAll")document.querySelectorAll(".om").forEach(c=>c.checked=e.target.checked);updOr()};
+$("#orOut").onclick=async e=>{if(e.target.id=="orCancel"){$("#orOut").innerHTML="";PLAN=null}
+  if(e.target.id=="orApply"){const moves=[...document.querySelectorAll(".om:checked")].map(c=>PLAN.moves[c.dataset.i]);
+    if(!confirm(`Aplic ${moves.length} mutări în ${PLAN.folder}?`))return;
+    const r=await api("/api/organize/apply",{moves});$("#orOut").innerHTML=`<div class="card">Gata: <b>${r.ok.length}</b> fișiere mutate${r.errors.length?`, ${r.errors.length} erori (ex. ${esc(r.errors[0].error)})`:""}. <button class="b" id="orUndo" data-b="${esc(r.batch)}">Anulează (undo)</button></div>`}
+  if(e.target.id=="orUndo"){const r=await api("/api/undo",{batch:e.target.dataset.b});toast(`Anulate: ${r.undone}`);$("#orOut").innerHTML=""}};
+
+/* istoric */
+async function loadHist(){const h=await api("/api/history");const by={};h.forEach(r=>(by[r.batch]=by[r.batch]||[]).push(r));
+  $("#hist").innerHTML=`<tr><th>Când</th><th>Acțiune</th><th>Elemente</th><th></th></tr>`+Object.entries(by).map(([b,rs])=>{const mv=rs[0].action=="move",undone=rs.every(r=>r.undone);
+   return`<tr><td>${new Date(rs[0].ts*1000).toLocaleString("ro-RO")}</td><td>${mv?"Mutare":"Ștergere (Recycle Bin)"}</td><td><details><summary>${rs.length} element(e)${mv?"":" · "+hs(rs.reduce((a,r)=>a+r.size,0))}</summary><div>${rs.slice(0,50).map(r=>`<div class="path">${esc(r.src)}${mv?" → "+esc(r.dst):""}</div>`).join("")}</div></details></td><td>${mv?(undone?'<span class="mut">anulat</span>':`<button class="b" data-u="${esc(b)}">Undo</button>`):""}</td></tr>`}).join("")}
+$("#hist").onclick=async e=>{if(e.target.dataset.u){const r=await api("/api/undo",{batch:e.target.dataset.u});toast(`Anulate: ${r.undone}`+(r.errors.length?` · erori: ${r.errors[0].error}`:""),r.errors.length);loadHist()}};
+
+/* sistem */
+let SY=[],PR=[],HV=[];
+$("#syScan").onclick=async()=>{$("#syScan").disabled=true;$("#syScan").textContent="Calculez…";const r=await api("/api/sys/targets");$("#syScan").disabled=false;$("#syScan").textContent="Recalculează";
+  SY=r.targets;$("#syAdmin").innerHTML=r.admin?'<span class="tag safe">rulează ca administrator</span>':'Fără drepturi de administrator — pentru elementele marcate „admin” pornește <b>Porneste_Admin.bat</b>.';
+  $("#syCard").style.display="block";$("#syRb").textContent="Golește Recycle Bin"+(r.recycle?` (${hs(r.recycle.size)})`:"");
+  $("#syT").innerHTML=`<tr><th></th><th>Ce</th><th class="n">Mărime</th></tr>`+SY.map((t,i)=>`<tr><td><input type="checkbox" class="sy" data-i="${i}" ${t.can&&t.size>0?"checked":""} ${t.can?"":"disabled"}></td><td><b>${esc(t.name)}</b> ${t.admin?'<span class="tag review">admin</span>':""} ${t.app?`<span class="tag">închide ${esc(t.app)} înainte</span>`:""}<div class="mut" style="font-size:12px">${esc(t.note)}</div><details style="border:0;background:none;margin:2px 0 0"><summary style="padding:0;font-size:12px" class="mut">${t.paths.length} locații</summary><div style="padding:0">${t.paths.map(p=>`<div class="path">${esc(p)}</div>`).join("")}</div></details></td><td class="n">${hs(t.size)}</td></tr>`).join("");updSy()};
+function updSy(){const s=[...document.querySelectorAll(".sy:checked")].map(c=>SY[c.dataset.i]);$("#sySel").innerHTML=`<b>${hs(s.reduce((a,b)=>a+b.size,0))}</b> selectați`;$("#syClean").disabled=!s.length;return s}
+$("#syT").onchange=updSy;
+$("#syClean").onclick=async()=>{const s=updSy();if(!confirm(`Șterg DEFINITIV conținutul pentru:\n\n${s.map(t=>"• "+t.name).join("\n")}\n\nFișierele folosite în acest moment vor fi sărite.`))return;
+  $("#syClean").disabled=true;const r=await api("/api/sys/clean",{ids:s.map(t=>t.id)});const err=r.report.filter(x=>x.error);
+  toast(`Eliberat ${hs(r.freed)}`+(err.length?` · ${err[0].name}: ${err[0].error}`:""),err.length);$("#syScan").click()};
+$("#syRb").onclick=async()=>{if(!confirm("Golesc Recycle Bin? Fișierele de acolo nu mai pot fi recuperate."))return;const r=await api("/api/sys/recycle");if(!r.error)toast(`Recycle Bin golit · ${hs(r.freed)}`);$("#syScan").click()};
+$("#syDc").onclick=()=>api("/api/sys/diskcleanup");
+function drawPr(){const q=$("#prQ").value.toLowerCase();const l=PR.map((p,i)=>[p,i]).filter(([p])=>!q||(p.name+p.publisher).toLowerCase().includes(q));
+  $("#prT").innerHTML=`<tr><th>Program</th><th>Editor</th><th>Instalat</th><th class="n">Mărime</th><th></th></tr>`+l.map(([p,i])=>`<tr><td>${esc(p.name)} <span class="mut">${esc(p.version)}</span></td><td class="mut">${esc(p.publisher)}</td><td class="mut">${esc(p.date.replace(/(\d{4})(\d\d)(\d\d)/,"$3.$2.$1"))}</td><td class="n">${p.size?hs(p.size):"?"}</td><td><button class="b" data-u="${i}">Dezinstalează</button></td></tr>`).join("")}
+$("#prBtn").onclick=async()=>{PR=await api("/api/sys/programs");if(!PR.length)toast("Lista e disponibilă doar pe Windows");drawPr()};
+$("#prQ").oninput=drawPr;
+$("#prT").onclick=e=>{const i=e.target.dataset.u;if(i===undefined)return;if(confirm(`Pornesc dezinstalarea pentru „${PR[i].name}”?`))api("/api/sys/uninstall",{name:PR[i].name})};
+$("#hvBtn").onclick=async()=>{$("#hvBtn").textContent="Analizez… (poate dura un minut)";HV=await api("/api/sys/heavy");$("#hvBtn").textContent="Reanalizează";
+  $("#hvT").innerHTML=`<tr><th>Folder</th><th>Ultima modificare</th><th class="n">Mărime</th></tr>`+HV.map((h,i)=>`<tr><td class="path">${esc(h.path)}<br><span class="lnk" data-hv="${i}">deschide</span></td><td>${dt(h.mtime)}</td><td class="n">${hs(h.size)}</td></tr>`).join("")};
+$("#hvT").onclick=e=>{const i=e.target.dataset.hv;if(i!==undefined)api("/api/open",{path:HV[i].path})};
+
+poll();loadStats();
+</script>
+</body>
+</html>
